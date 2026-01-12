@@ -1,0 +1,105 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SocialPlatforms.Impl;
+
+public class PlayerController : MonoBehaviour
+{
+    InputAction moveAction;
+    Rigidbody2D myRigidbody2D;
+    SurfaceEffector2D surfaceEffector2D;
+    ScoreManager scoreManager;
+
+    [SerializeField] float torqueAmount = 1f;
+    [SerializeField] float baseSpeed = 15f;
+    [SerializeField] float boostSpeed = 20f;
+
+    Vector2 moveVector;
+    bool canControlPlayer = true;
+    float previousRotation;
+    float totalRotation;
+    
+    void Start()
+
+    {
+        moveAction = InputSystem.actions.FindAction("Move");
+        myRigidbody2D = GetComponent<Rigidbody2D>();
+        surfaceEffector2D = FindFirstObjectByType<SurfaceEffector2D>();
+        scoreManager = FindAnyObjectByType<ScoreManager>();
+    }
+
+
+    void Update()
+    {
+        if(canControlPlayer)
+        {
+          RotatePlayer();
+          BoostPlayer();
+          CalculateFlips();
+        }
+        
+    }
+    void RotatePlayer()
+    {
+        
+        moveVector = moveAction.ReadValue<Vector2>();
+        if (moveVector.x < 0)
+        {
+            myRigidbody2D.AddTorque(torqueAmount);
+        }
+        else if (moveVector.x > 0)
+        {
+            myRigidbody2D.AddTorque(-torqueAmount);
+        }
+    }
+    void BoostPlayer()
+    {
+        if (moveVector.y > 0)
+        {
+            surfaceEffector2D.speed = boostSpeed;
+        }
+        else
+        {
+            surfaceEffector2D.speed = baseSpeed;
+        }
+    }
+
+    public void DisableControls()
+    {
+        canControlPlayer = false;
+    }
+
+    void CalculateFlips()
+    {
+        float CurrentRotation = transform.rotation.eulerAngles.z;
+
+        totalRotation += Mathf.DeltaAngle(previousRotation, CurrentRotation);
+
+        if (totalRotation > 340 || totalRotation < -340)
+        {
+
+            totalRotation = 0;
+            scoreManager.AddScore(100);
+        }
+        previousRotation = CurrentRotation;
+    }
+    
+    public void ActivatePowerup(PowerupSO powerup)
+    {
+        if (powerup.GetPowerUpType() == "speed")
+        {
+            baseSpeed += powerup.GetValueChange();
+            boostSpeed += powerup.GetValueChange();
+        }
+
+        else if (powerup.GetPowerUpType() == "torque")
+       {
+           torqueAmount += powerup.GetValueChange();
+       }
+
+    }
+
+    
+}
+
+
+
